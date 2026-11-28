@@ -9,8 +9,15 @@
     <script src="main.js"></script>
 </head>
 <body onload="initWindow()">
-    <input type="radio" id="p1" name="players" onchange="changePlayers()" checked/><label id="lp1" for="p1">1 Player</label>
-    <input type="radio" id="p2" name="players" onchange="changePlayers()"/><label id="lp2" for="p2">2 Players</label>
+    <input type="radio" id="p0" name="players" /><label id="lp0" for="p0">No Players</label>
+    <input type="radio" id="p1" name="players" checked/><label id="lp1" for="p1">1 Player</label>
+    <input type="radio" id="p2" name="players" /><label id="lp2" for="p2">2 Players</label>
+
+    <input type="checkbox" id="ai0" name="ai" /><label id="lai0" for="ai0">Arnold 75%</label>
+    <input type="checkbox" id="ai1" name="ai" /><label id="lai1" for="ai1">Barney 25%</label>
+    <input type="checkbox" id="ai2" name="ai" /><label id="lai2" for="ai2">Clyde Random</label>
+    <button id="newGame" onclick="newGame()">Restart Game</button>
+
     <!-- <button onclick="getRandomScore()">Roll Random</button> -->
     <button id="rollButton" onclick="reroll()">Roll</button>
     <button id="passButton" onclick="passTurn()">Pass</button>

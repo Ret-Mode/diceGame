@@ -4,14 +4,6 @@ const RED = 'red';
 const GREEN = 'green';
 const BOLD = 'bold';
 
-let players = [
-    { name: "P1", points: 0 },
-    { name: "P2", points: 0 }
-];
-
-let currentPlayer = 0;
-let maxPlayers = 1;
-
 const dices = [
     { value: 1, kept: false, old: false, color: BLACK },
     { value: 1, kept: false, old: false, color: BLACK },
@@ -22,13 +14,44 @@ const dices = [
 
 const pointGroups = { pts: [], noPts: [] };
 
-const pointVals = {
-    last: 0,
-    current: 0,
-    currentMax: 0
-};
+const pointVals = { last: 0, current: 0, currentMax: 0};
 
 const config = {};
+
+let pcPlayers = [
+    { name: "Player1", points: 0},
+    { name: "Player2", points: 0}
+];
+
+let aiPlayers = [
+    { name: "Arnold 75%", points: 0},
+    { name: "Barney 25%", points: 0},
+    { name: "Clyde Random", points: 0}
+];
+
+let players = {
+    currentNum: 0,
+    current: null,
+    players : [],
+}
+
+function playerAddPoints() {
+    if (pointVals.current > 0) {
+        pointVals.last += pointVals.currentMax;
+    } else {
+        pointVals.last = 0;
+    }
+    players.current.points += pointVals.last;
+}
+
+function nextPlayer() {
+    let len = players.players.length;
+    players.currentNum++;
+    if (players.currentNum >= len) {
+        players.currentNum = 0;
+    }
+    players.current = players.players[players.currentNum];
+}
 
 function reset(dices) {
     dices.forEach(a => a.kept = a.old = false);
@@ -75,11 +98,15 @@ function getTotalPoints(groups) {
     return groups.reduce((a, b) => a + getPoints(b[0].value, b.length), 0);
 }
 
-
-function updateView(points) {
-    config.d.map((a, ind) => a.disabled = (!(a.checked = dices[ind].kept)) || dices[ind].old);
+function updateAfterToggle(points, enableReroll) {
     config.ld.map((a, ind) => { a.innerHTML = dices[ind].value; a.className = dices[ind].color });
-    config.resultText.innerHTML = `Current Roll: ${points.current} Total ${points.last + points.current}`;
+    config.resultText.innerHTML = `Current Roll: ${pointVals.current} Total ${pointVals.last + pointVals.current} CurrentPts: ${players.current.points}`;
+    config.roll.disabled = !enableReroll;
+}
+
+function updateView(points, enableReroll) {
+    config.d.map((a, ind) => a.disabled = (!(a.checked = dices[ind].kept)) || dices[ind].old);
+    updateAfterToggle(points, enableReroll)
 }
 
 function actualRoll(sDices) {
@@ -94,11 +121,13 @@ function actualRoll(sDices) {
     }, 0);
     pointGroups.pts.forEach(a => a.forEach(b => b.color = GREEN));
     pointGroups.noPts.forEach(a => a.forEach(b => b.color = GRAY));
-    updateView(pointVals);
+    updateView(pointVals, pointGroups.pts.length > 0);
 }
 
 function passTurn() {
-
+    playerAddPoints();
+    nextPlayer();
+    startPlayerTurn();
 }
 
 function reroll() {
@@ -116,17 +145,22 @@ function reroll() {
 
 function toggleDice(ind) {
     dices[ind].kept = config.d[ind].checked;
+    let enableReroll = true;
     pointVals.current = pointGroups.pts.reduce((prev, a) => {
         a.forEach(b => b.color = GREEN);
         let newA = a.filter(b => b.kept);
-        let p = (newA?.length > 0 ? getPoints(newA[0].value, newA.length) : 0);
-        if (p == 0) {
-            newA.forEach(b => b.color = RED);
+        let p = 0;
+        if (newA?.length > 0) {
+            p = getPoints(newA[0].value, newA.length);
+            if (p == 0) {
+                enableReroll = false;
+                newA.forEach(b => b.color = RED);
+            } 
         }
         return prev + p;
     }, 0);
-    config.ld.map((a, ind) => { a.innerHTML = dices[ind].value; a.className = dices[ind].color });
-    config.resultText.innerHTML = `Current Roll: ${pointVals.current} Total ${pointVals.last + pointVals.current}`;
+    
+    updateAfterToggle(pointVals, enableReroll && pointVals.current > 0);
 }
 
 function startPlayerTurn() {
@@ -141,6 +175,9 @@ function initWindow() {
     config.resultText = document.getElementById("result");
     config.d = ["d0", "d1", "d2", "d3", "d4"].map(a => document.getElementById(a));
     config.ld = ["ld0", "ld1", "ld2", "ld3", "ld4"].map(a => document.getElementById(a));
+    config.p = ["p0", "p1","p2"].map(a => document.getElementById(a));
+    config.ai = ["ai0", "ai1","ai2"].map(a => document.getElementById(a));
+
     for (let i = 0; i < 5; ++i) {
         config.d[i].checked = false;
     }
@@ -153,11 +190,26 @@ function initWindow() {
     getChart(2, document.getElementById("2k6"));
     getChart(1, document.getElementById("1k6"));
 
-    startPlayerTurn();
+    newGame();
 }
 
-function changePlayers() {
-    startPlayerTurn();
+function newGame() {
+    let pl = []
+    for (let i = 0; i < 3; ++i){
+        if (config.p[i].checked) {
+            if (i == 1) {
+                pl.push(pcPlayers[0]);
+            } else if (i == 2) {
+                pl.push(pcPlayers[0]);
+                pl.push(pcPlayers[1]);
+            }
+        }
+    }
+    config.ai.forEach((a, ind) => a.checked ? pl.push(aiPlayers[ind]):null);
+    players.currentNum = 0;
+    players.players = pl;
+    players.current = players.players[players.currentNum];
+    startPlayerTurn()
 }
 
 //===== Probabilities and plots
