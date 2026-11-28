@@ -12,7 +12,7 @@ const dices = [
     { value: 1, kept: false, old: false, color: BLACK }
 ];
 
-const pointGroups = { pts: [], noPts: [] };
+let pointGroups = [];
 
 const pointVals = { last: 0, current: 0, currentMax: 0};
 
@@ -105,23 +105,20 @@ function updateAfterToggle(points, enableReroll) {
 }
 
 function updateView(points, enableReroll) {
-    config.d.map((a, ind) => a.disabled = (!(a.checked = dices[ind].kept)) || dices[ind].old);
+    config.d.map((a, ind) => {a.disabled = dices[ind].old; a.checked = dices[ind].kept;});
     updateAfterToggle(points, enableReroll)
 }
 
 function actualRoll(sDices) {
     roll(sDices);
-    pointGroups.pts = [];
-    pointGroups.noPts = [];
-    pointVals.current = pointVals.currentMax = splitToGroups(sDices).reduce((prev, a) => {
-        let p;
-        (p = getPoints(a[0].value, a.length)) > 0 ? pointGroups.pts.push(a) : pointGroups.noPts.push(a);
+    pointGroups = splitToGroups(sDices);
+    pointVals.current = pointVals.currentMax = pointGroups.reduce((prev, a) => {
+        a.forEach(b => b.color = BLACK);
+        let p = getPoints(a[0].value, a.length);
         a.map(b => b.kept = p > 0);
         return prev + p;
     }, 0);
-    pointGroups.pts.forEach(a => a.forEach(b => b.color = GREEN));
-    pointGroups.noPts.forEach(a => a.forEach(b => b.color = GRAY));
-    updateView(pointVals, pointGroups.pts.length > 0);
+    updateView(pointVals, pointVals.current > 0);
 }
 
 function passTurn() {
@@ -137,7 +134,7 @@ function reroll() {
     if (sDices.length == 0) {
         sDices = dices;
     } else {
-        dices.forEach(a => a.color = a.old ? BLACK : a.color);
+        dices.forEach(a => a.color = (a.old ? GRAY : a.color));
     }
     reset(sDices);
     actualRoll(sDices);
@@ -146,8 +143,8 @@ function reroll() {
 function toggleDice(ind) {
     dices[ind].kept = config.d[ind].checked;
     let enableReroll = true;
-    pointVals.current = pointGroups.pts.reduce((prev, a) => {
-        a.forEach(b => b.color = GREEN);
+    pointVals.current = pointGroups.reduce((prev, a) => {
+        a.forEach(b => b.color = BLACK);
         let newA = a.filter(b => b.kept);
         let p = 0;
         if (newA?.length > 0) {
@@ -209,7 +206,7 @@ function newGame() {
     players.currentNum = 0;
     players.players = pl;
     players.current = players.players[players.currentNum];
-    startPlayerTurn()
+    startPlayerTurn();
 }
 
 //===== Probabilities and plots
