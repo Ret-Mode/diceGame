@@ -1,8 +1,6 @@
 const BLACK = 'black';
 const GRAY = 'gray';
 const RED = 'red';
-const GREEN = 'green';
-const BOLD = 'bold';
 
 const dices = [
     { value: 1, kept: false, old: false, color: BLACK },
@@ -12,6 +10,9 @@ const dices = [
     { value: 1, kept: false, old: false, color: BLACK }
 ];
 
+const GAME_PLAYER_TURN = 0;
+const GAME_AI_TURN = 0;
+
 let pointGroups = [];
 
 const pointVals = { last: 0, current: 0, currentMax: 0};
@@ -19,14 +20,14 @@ const pointVals = { last: 0, current: 0, currentMax: 0};
 const config = {};
 
 let pcPlayers = [
-    { name: "Player1", points: 0},
-    { name: "Player2", points: 0}
+    { name: "Player1", points: 0, ai:"HUMAN"},
+    { name: "Player2", points: 0, ai:"HUMAN"}
 ];
 
 let aiPlayers = [
-    { name: "Arnold 75%", points: 0},
-    { name: "Barney 25%", points: 0},
-    { name: "Clyde Random", points: 0}
+    { name: "Arnold 75%", points: 0, ai:"CPU"},
+    { name: "Barney 25%", points: 0, ai:"CPU"},
+    { name: "Clyde Random", points: 0, ai:"CPU"}
 ];
 
 let players = {
@@ -36,18 +37,14 @@ let players = {
 }
 
 function playerAddPoints() {
-    if (pointVals.current > 0) {
-        pointVals.last += pointVals.currentMax;
-    } else {
-        pointVals.last = 0;
-    }
+    pointVals.last = (pointVals.current > 0) ? pointVals.last + pointVals.currentMax: 0;
     players.current.points += pointVals.last;
+    config.pointSliderArr[players.currentNum].value = players.current.points;
 }
 
 function nextPlayer() {
-    let len = players.players.length;
     players.currentNum++;
-    if (players.currentNum >= len) {
+    if (players.currentNum >= players.players.length) {
         players.currentNum = 0;
     }
     players.current = players.players[players.currentNum];
@@ -94,19 +91,16 @@ function splitToGroups(dices) {
     return sDices.map(a => [a]);
 }
 
-function getTotalPoints(groups) {
-    return groups.reduce((a, b) => a + getPoints(b[0].value, b.length), 0);
-}
-
 function updateAfterToggle(points, enableReroll) {
     config.ld.map((a, ind) => { a.innerHTML = dices[ind].value; a.className = dices[ind].color });
-    config.resultText.innerHTML = `Current Roll: ${pointVals.current} Total ${pointVals.last + pointVals.current} CurrentPts: ${players.current.points}`;
+    config.resultText.innerHTML = `${players.current.name} Current Roll: ${pointVals.current} Total ${pointVals.last + pointVals.current} CurrentPts: ${players.current.points}`;
     config.roll.disabled = !enableReroll;
+    config.pass.disabled = false;
 }
 
 function updateView(points, enableReroll) {
     config.d.map((a, ind) => {a.disabled = dices[ind].old; a.checked = dices[ind].kept;});
-    updateAfterToggle(points, enableReroll)
+    updateAfterToggle(points, enableReroll);
 }
 
 function actualRoll(sDices) {
@@ -121,9 +115,87 @@ function actualRoll(sDices) {
     updateView(pointVals, pointVals.current > 0);
 }
 
-function passTurn() {
-    playerAddPoints();
-    nextPlayer();
+function startPlayerTurn() {
+    reset(dices);
+    pointVals.last = 0;
+    pointVals.current = 0;
+    pointVals.currentMax = 0;
+    reroll();
+}
+
+function step(timestamp) {
+
+    requestAnimationFrame(step);
+}
+
+function createPlayerSlider() {
+    let s = document.createElement("input");
+    s.setAttribute("list","pointZones")
+    s.setAttribute("type","range");
+    s.setAttribute("min","0");
+    s.setAttribute("max","1000");
+    s.setAttribute("disabled","true");
+    s.setAttribute("value","0");
+    return s;
+}
+
+//===== APIS
+function initWindow() {
+    config.resultText = document.getElementById("result");
+    config.d = ["d0", "d1", "d2", "d3", "d4"].map(a => document.getElementById(a));
+    config.ld = ["ld0", "ld1", "ld2", "ld3", "ld4"].map(a => document.getElementById(a));
+    config.p = ["p0", "p1","p2"].map(a => document.getElementById(a));
+    config.ai = ["ai0", "ai1","ai2"].map(a => document.getElementById(a));
+
+    for (let i = 0; i < 5; ++i) {
+        config.d[i].checked = false;
+    }
+    config.roll = document.getElementById("rollButton");
+    config.pass = document.getElementById("passButton");
+    config.pointSliders = document.getElementById("pointSliders");
+    config.pointSliderArr = [];
+    getChart(5, document.getElementById("5k6"));
+    getChart(4, document.getElementById("4k6"));
+    getChart(3, document.getElementById("3k6"));
+    getChart(2, document.getElementById("2k6"));
+    getChart(1, document.getElementById("1k6"));
+
+    newGame();
+    requestAnimationFrame(step);
+}
+
+function newGame() {
+    pcPlayers.map(a=>a.points=0);
+    aiPlayers.map(a=>a.points=0);
+    let pl = []
+    for (let i = 0; i < 3; ++i){
+        if (config.p[i].checked) {
+            if (i == 1) {
+                pl.push(pcPlayers[0]);
+            } else if (i == 2) {
+                pl.push(pcPlayers[0]);
+                pl.push(pcPlayers[1]);
+            }
+        }
+    }
+    config.ai.forEach((a, ind) => a.checked ? pl.push(aiPlayers[ind]):null);
+    players.currentNum = 0;
+    players.players = pl;
+    players.current = players.players[players.currentNum];
+    config.pointSliders.innerHTML = '';
+    config.pointSliderArr = [];
+    players.players.map(a => {
+        let row = document.createElement("tr");
+        let nameCol = document.createElement("td");
+        nameCol.innerHTML = a.name;
+        let ptSlider = document.createElement('td');
+        let slider = createPlayerSlider(); 
+        ptSlider.appendChild(slider);
+        row.appendChild(nameCol);
+        row.appendChild(ptSlider);
+        config.pointSliders.appendChild(row);
+        config.pointSliderArr.push(slider);
+    });
     startPlayerTurn();
 }
 
@@ -138,6 +210,12 @@ function reroll() {
     }
     reset(sDices);
     actualRoll(sDices);
+}
+
+function passTurn() {
+    playerAddPoints();
+    nextPlayer();
+    startPlayerTurn();
 }
 
 function toggleDice(ind) {
@@ -156,61 +234,10 @@ function toggleDice(ind) {
         }
         return prev + p;
     }, 0);
-    
     updateAfterToggle(pointVals, enableReroll && pointVals.current > 0);
 }
 
-function startPlayerTurn() {
-    reset(dices);
-    pointVals.last = 0;
-    pointVals.current = 0;
-    pointVals.currentMax = 0;
-    reroll();
-}
-
-function initWindow() {
-    config.resultText = document.getElementById("result");
-    config.d = ["d0", "d1", "d2", "d3", "d4"].map(a => document.getElementById(a));
-    config.ld = ["ld0", "ld1", "ld2", "ld3", "ld4"].map(a => document.getElementById(a));
-    config.p = ["p0", "p1","p2"].map(a => document.getElementById(a));
-    config.ai = ["ai0", "ai1","ai2"].map(a => document.getElementById(a));
-
-    for (let i = 0; i < 5; ++i) {
-        config.d[i].checked = false;
-    }
-    config.roll = document.getElementById("rollButton");
-    config.pass = document.getElementById("passButton");
-
-    getChart(5, document.getElementById("5k6"));
-    getChart(4, document.getElementById("4k6"));
-    getChart(3, document.getElementById("3k6"));
-    getChart(2, document.getElementById("2k6"));
-    getChart(1, document.getElementById("1k6"));
-
-    newGame();
-}
-
-function newGame() {
-    let pl = []
-    for (let i = 0; i < 3; ++i){
-        if (config.p[i].checked) {
-            if (i == 1) {
-                pl.push(pcPlayers[0]);
-            } else if (i == 2) {
-                pl.push(pcPlayers[0]);
-                pl.push(pcPlayers[1]);
-            }
-        }
-    }
-    config.ai.forEach((a, ind) => a.checked ? pl.push(aiPlayers[ind]):null);
-    players.currentNum = 0;
-    players.players = pl;
-    players.current = players.players[players.currentNum];
-    startPlayerTurn();
-}
-
 //===== Probabilities and plots
-
 function createDistribution(dicesNum) {
     let dist = {};
     let total = Math.pow(6, dicesNum);
@@ -220,7 +247,7 @@ function createDistribution(dicesNum) {
     do {
         dices.forEach((a, b) => a.value = vals[b]);
 
-        let pts = getTotalPoints(splitToGroups(dices));
+        let pts = splitToGroups(dices).reduce((a, b) => a + getPoints(b[0].value, b.length), 0);
         dist[String(pts)] = (dist[String(pts)] ??= 0) + 100 / total;
         vals[0]++;
         for (let i = 0; i < dicesNum - 1; ++i) {

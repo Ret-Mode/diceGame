@@ -9,18 +9,37 @@
     <script src="main.js"></script>
 </head>
 <body onload="initWindow()">
-    <input type="radio" id="p0" name="players" /><label id="lp0" for="p0">No Players</label>
-    <input type="radio" id="p1" name="players" checked/><label id="lp1" for="p1">1 Player</label>
-    <input type="radio" id="p2" name="players" /><label id="lp2" for="p2">2 Players</label>
+    <datalist id="pointZones">
+    <option value="0"></option>
+    <option value="300"></option>
+    <option value="400"></option>
+    <option value="600"></option>
+    <option value="700"></option>
+    <option value="900"></option>
+    <option value="1000"></option>
+    </datalist>
+    <details ><summary>New Game</summary>
+    <table><tbody>
+        <tr><td><input type="radio" id="p0" name="players" /></td><td><input type="radio" id="p1" name="players" checked/></td><td><input type="radio" id="p2" name="players" /></td></tr>
+        <tr><td><label id="lp0" for="p0">No Players</label></td><td><label id="lp1" for="p1">1 Player</label><td><label id="lp2" for="p2">2 Players</label></td></tr>
+        <tr><td><input type="checkbox" id="ai0" name="ai" /></td><td><input type="checkbox" id="ai1" name="ai" /></td><td><input type="checkbox" id="ai2" name="ai" /></td></tr>
+        <tr><td><label id="lai0" for="ai0">Arnold 75%</label></td><td><label id="lai1" for="ai1">Barney 25%</label></td><td><label id="lai2" for="ai2">Clyde Random</label></td></tr>
+    </tbody></table>
+    
+    
+    
 
-    <input type="checkbox" id="ai0" name="ai" /><label id="lai0" for="ai0">Arnold 75%</label>
-    <input type="checkbox" id="ai1" name="ai" /><label id="lai1" for="ai1">Barney 25%</label>
-    <input type="checkbox" id="ai2" name="ai" /><label id="lai2" for="ai2">Clyde Random</label>
+    
+    
+    
     <button id="newGame" onclick="newGame()">Restart Game</button>
-
+    </details>
+    <table>
+        <tbody id="pointSliders"></tbody>
+    </table>
     <!-- <button onclick="getRandomScore()">Roll Random</button> -->
-    <button id="rollButton" onclick="reroll()">Roll</button>
-    <button id="passButton" onclick="passTurn()">Pass</button>
+    <button id="rollButton" onclick="reroll()" disabled>Roll</button>
+    <button id="passButton" onclick="passTurn()" disabled>Pass</button>
     <div id="result">Score</div>
     <div>Select dice You want to keep</div>
     <input type="checkbox" id="d0" name="dice" onchange="toggleDice(0)"/><label id="ld0" for="d0">Dice1</label>
